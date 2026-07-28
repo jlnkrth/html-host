@@ -1,0 +1,20 @@
+{
+  "name": "html-host",
+  "version": "0.1.0",
+  "description": "A small, self-hosted publisher for trusted, self-contained HTML pages.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.mjs",
+    "start": "node src/server.mjs",
+    "test": "node --test --test-concurrency=1",
+    "hash-password": "node src/hash-password.mjs"
+  },
+  "dependencies": {
+    "@fastify/multipart": "^10.1.0",
+    "fastify": "^5.10.0"
+  }
+}

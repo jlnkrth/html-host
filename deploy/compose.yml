@@ -1,0 +1,63 @@
+name: html-host
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      ADMIN_HOST: ${ADMIN_HOST:?set ADMIN_HOST}
+      CONTENT_HOST: ${CONTENT_HOST:?set CONTENT_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [html-host]
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 100
+    mem_limit: 256m
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      STORAGE_DIR: /data
+      ADMIN_ORIGIN: https://${ADMIN_HOST:?set ADMIN_HOST}
+      CONTENT_ORIGIN: https://${CONTENT_HOST:?set CONTENT_HOST}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?set ADMIN_PASSWORD_HASH}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - html_data:/data
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    expose:
+      - "3000"
+    networks: [html-host]
+
+networks:
+  html-host:
+    driver: bridge
+
+volumes:
+  caddy_data:
+    name: html-host-caddy-data
+  caddy_config:
+    name: html-host-caddy-config
+  html_data:
+    name: html-host-data

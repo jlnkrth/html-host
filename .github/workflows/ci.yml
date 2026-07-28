@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm audit --omit=dev
+      - run: docker build --tag html-host:ci .
+      - name: Validate Compose configuration
+        env:
+          ADMIN_HOST: admin.example.test
+          CONTENT_HOST: pages.example.test
+          ADMIN_PASSWORD_HASH: scrypt$test-salt$test-digest
+          SESSION_SECRET: test-session-secret-that-is-longer-than-32-characters
+        run: docker compose --file deploy/compose.yml config --quiet
+      - name: Validate Caddy configuration
+        run: >-
+          docker run --rm
+          -e ADMIN_HOST=admin.example.test
+          -e CONTENT_HOST=pages.example.test
+          -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro"
+          caddy:2-alpine
+          caddy validate --config /etc/caddy/Caddyfile
