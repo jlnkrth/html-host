@@ -1,7 +1,7 @@
 {
   "name": "html-host",
-  "version": "0.1.0",
-  "description": "A small, self-hosted publisher for trusted, self-contained HTML pages.",
+  "version": "0.2.0",
+  "description": "A self-hosted publisher for sanitized, self-contained HTML page packages.",
   "type": "module",
   "private": true,
   "engines": {
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@fastify/multipart": "^10.1.0",
-    "fastify": "^5.10.0"
+    "fastify": "^5.10.0",
+    "sanitize-html": "^2.17.6"
   }
 }

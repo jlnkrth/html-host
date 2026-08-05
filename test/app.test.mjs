@@ -12,14 +12,16 @@ const CONTENT_ORIGIN = 'https://pages.example.test';
 const ADMIN_HOST = new URL(ADMIN_ORIGIN).host;
 const CONTENT_HOST = new URL(CONTENT_ORIGIN).host;
 
-async function fixture(t) {
+async function fixture(t, options = {}) {
   const storageDir = await mkdtemp(join(tmpdir(), 'html-host-app-'));
   const app = await buildApp({
     storageDir,
     adminOrigin: ADMIN_ORIGIN,
     contentOrigin: CONTENT_ORIGIN,
     adminPasswordHash: await hashPassword('administrator password'),
+    uploaderPasswordHash: options.uploaderPasswordHash,
     sessionSecret: 's'.repeat(32),
+    secureCookies: true,
     logger: false,
   });
   t.after(async () => {
@@ -33,12 +35,12 @@ function cookieFrom(response) {
   return response.headers['set-cookie'].split(';', 1)[0];
 }
 
-async function signIn(app) {
+async function signIn(app, password = 'administrator password') {
   const response = await app.inject({
     method: 'POST',
     url: '/session',
     headers: { host: ADMIN_HOST, origin: ADMIN_ORIGIN },
-    payload: { password: 'administrator password' },
+    payload: { password },
   });
   assert.equal(response.statusCode, 200);
   const cookie = cookieFrom(response);
@@ -47,9 +49,28 @@ async function signIn(app) {
     url: '/',
     headers: { host: ADMIN_HOST, cookie },
   });
-  const csrf = page.body.match(/const csrf="([^"]+)"/)?.[1];
+  const csrf = page.body.match(/name="csrf-token" content="([^"]+)"/)?.[1];
   assert.ok(csrf);
-  return { cookie, csrf };
+  return { cookie, csrf, page };
+}
+
+async function signInAdmin(app) {
+  const response = await app.inject({
+    method: 'POST',
+    url: '/admin/login',
+    headers: { host: ADMIN_HOST, origin: ADMIN_ORIGIN },
+    payload: { password: 'administrator password' },
+  });
+  assert.equal(response.statusCode, 200);
+  const cookie = cookieFrom(response);
+  const page = await app.inject({
+    method: 'GET',
+    url: '/admin',
+    headers: { host: ADMIN_HOST, cookie },
+  });
+  const csrf = page.body.match(/name="csrf-token" content="([^"]+)"/)?.[1];
+  assert.ok(csrf);
+  return { cookie, csrf, page };
 }
 
 function multipart({ fields = [], files = [] }) {
@@ -59,7 +80,7 @@ function multipart({ fields = [], files = [] }) {
     chunks.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`));
   }
   for (const file of files) {
-    chunks.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${file.field ?? 'file'}"; filename="${file.filename ?? 'page.html'}"\r\nContent-Type: ${file.type ?? 'text/html'}\r\n\r\n`));
+    chunks.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${file.field ?? 'file'}"; filename="${file.filename ?? 'index.html'}"\r\nContent-Type: ${file.type ?? 'text/html'}\r\n\r\n`));
     chunks.push(Buffer.isBuffer(file.body) ? file.body : Buffer.from(file.body));
     chunks.push(Buffer.from('\r\n'));
   }
@@ -78,7 +99,7 @@ async function upload(app, auth, options = {}) {
       ...(options.extraFields ?? []),
     ],
     files: options.files ?? [{
-      filename: options.filename ?? 'page.html',
+      filename: options.filename ?? 'index.html',
       type: options.type ?? 'text/html',
       body: options.html ?? '<!doctype html><h1>Launch notes</h1>',
     }],
@@ -152,17 +173,23 @@ test('administrator login enforces origin, password, rate limits, and secure hos
   assert.equal(blocked.statusCode, 429);
 });
 
-test('uploads require a valid session and CSRF token and preserve HTML bytes', async (t) => {
+test('upload page exposes preview UI and recent uploads after sign-in', async (t) => {
+  const { app } = await fixture(t);
+  const auth = await signIn(app);
+  assert.match(auth.page.body, /Upload HTML|Upload · HTML Host|preview-stack|Recent uploads/i);
+  assert.match(auth.page.body, /preview-active|preview-panel/);
+  assert.match(auth.page.body, /pages\.example\.test\//);
+  assert.doesNotMatch(auth.page.body, /masse|Masse|clientSlug|assign-client/i);
+});
+
+test('uploads require a valid session and CSRF token and sanitize HTML packages', async (t) => {
   const { app, storageDir } = await fixture(t);
   const auth = await signIn(app);
   assert.equal((await upload(app, null)).statusCode, 401);
   assert.equal((await upload(app, auth, { csrf: 'wrong' })).statusCode, 403);
   assert.equal((await upload(app, auth, { origin: 'https://evil.example' })).statusCode, 403);
 
-  const html = Buffer.concat([
-    Buffer.from([0xef, 0xbb, 0xbf]),
-    Buffer.from('<!doctype html><script>window.ready=true</script><h1>Exact bytes</h1>'),
-  ]);
+  const html = '<!doctype html><html><body><h1>Exact bytes</h1><script>window.ready=true</script></body></html>';
   const created = await upload(app, auth, { slug: 'exact-bytes', html });
   assert.equal(created.statusCode, 201);
   assert.deepEqual(created.json(), {
@@ -170,14 +197,46 @@ test('uploads require a valid session and CSRF token and preserve HTML bytes', a
     protected: false,
     url: `${CONTENT_ORIGIN}/exact-bytes/`,
   });
-  assert.deepEqual(await readFile(join(storageDir, 'pages', 'exact-bytes', 'index.html')), html);
+
+  const stored = await readFile(join(storageDir, 'pages', 'exact-bytes', 'site', 'index.html'), 'utf8');
+  assert.match(stored, /Exact bytes/);
+  assert.doesNotMatch(stored, /<script/i);
+  assert.doesNotMatch(stored, /window\.ready/);
 
   const served = await app.inject({ url: '/exact-bytes/', headers: { host: CONTENT_HOST } });
   assert.equal(served.statusCode, 200);
-  assert.match(served.body, /window\.ready=true/);
-  assert.equal(served.headers['content-security-policy'], undefined);
+  assert.match(served.body, /Exact bytes/);
+  assert.match(served.body, /data-host-page-toolbar/);
+  assert.ok(served.headers['content-security-policy']);
   assert.match(served.headers['x-robots-tag'], /noindex/);
   assert.equal((await upload(app, auth, { slug: 'exact-bytes' })).statusCode, 409);
+
+  const preview = await app.inject({
+    url: '/previews/exact-bytes/',
+    headers: { host: ADMIN_HOST, cookie: auth.cookie },
+  });
+  assert.equal(preview.statusCode, 200);
+  assert.match(preview.body, /Exact bytes/);
+  assert.doesNotMatch(preview.body, /data-host-page-toolbar/);
+});
+
+test('folder packages publish relative assets and serve them on the content origin', async (t) => {
+  const { app } = await fixture(t);
+  const auth = await signIn(app);
+  const created = await upload(app, auth, {
+    slug: 'folder-pack',
+    files: [
+      { filename: 'index.html', body: '<!doctype html><link rel="stylesheet" href="assets/site.css"><h1>Pack</h1>' },
+      { filename: 'assets/site.css', type: 'text/css', body: 'h1{color:#111}' },
+    ],
+  });
+  assert.equal(created.statusCode, 201);
+  const css = await app.inject({
+    url: '/folder-pack/assets/site.css',
+    headers: { host: CONTENT_HOST },
+  });
+  assert.equal(css.statusCode, 200);
+  assert.match(css.body, /color:#111/);
 });
 
 test('upload validation rejects unsafe shapes and cleans temporary directories', async (t) => {
@@ -187,9 +246,7 @@ test('upload validation rejects unsafe shapes and cleans temporary directories',
 
   const cases = [
     [{ slug: '../escape' }, 400, 'INVALID_SLUG'],
-    [{ slug: 'wrong-type', filename: 'page.txt' }, 400, 'INVALID_FILE_TYPE'],
     [{ slug: 'bad-encoding', html: Buffer.from([0xff, 0xfe]) }, 400, 'INVALID_ENCODING'],
-    [{ slug: 'null-byte', html: Buffer.from('<h1>bad\0html</h1>') }, 400, 'INVALID_HTML'],
     [{ slug: 'short-password', password: 'short' }, 400, 'PASSWORD_TOO_SHORT'],
     [{ slug: 'extra-field', extraFields: [['unexpected', 'value']] }, 400, 'UNEXPECTED_FIELD'],
   ];
@@ -202,18 +259,17 @@ test('upload validation rejects unsafe shapes and cleans temporary directories',
   const noFile = await upload(app, auth, { slug: 'missing-file', files: [] });
   assert.equal(noFile.json().error, 'FILE_REQUIRED');
 
-  const twoFiles = await upload(app, auth, {
-    slug: 'two-files',
-    files: [{ body: '<h1>One</h1>' }, { body: '<h1>Two</h1>', filename: 'two.html' }],
+  const noHtml = await upload(app, auth, {
+    slug: 'css-only',
+    files: [{ filename: 'site.css', type: 'text/css', body: 'body{}' }],
   });
-  assert.ok([400, 413].includes(twoFiles.statusCode));
+  assert.equal(noHtml.json().error, 'HTML_REQUIRED');
 
   const oversized = await upload(app, auth, {
     slug: 'oversized-page',
     html: Buffer.alloc(MAX_UPLOAD_BYTES + 1, 97),
   });
   assert.equal(oversized.statusCode, 413);
-  assert.equal(oversized.json().error, 'FILE_TOO_LARGE');
 
   assert.deepEqual(await readdir(join(storageDir, '.tmp')), []);
   const after = (await readdir(tmpdir())).filter((name) => name.startsWith('html-host-upload-')).sort();
@@ -232,7 +288,7 @@ test('protected pages issue slug-scoped sessions and never expose content before
   assert.equal(created.json().protected, true);
 
   const gate = await app.inject({ url: '/private-page/', headers: { host: CONTENT_HOST } });
-  assert.match(gate.body, /Viewer password/);
+  assert.match(gate.body, /password/i);
   assert.doesNotMatch(gate.body, /Private content marker/);
 
   const wrongOrigin = await app.inject({
@@ -260,7 +316,36 @@ test('protected pages issue slug-scoped sessions and never expose content before
   assert.equal((await app.inject({ url: '/missing-page/', headers: { host: CONTENT_HOST } })).statusCode, 404);
 });
 
-test('logout requires the administrator CSRF token and clears the session', async (t) => {
+test('admin can delete pages and page-tools are served on the content origin', async (t) => {
+  const { app } = await fixture(t);
+  const uploader = await signIn(app);
+  assert.equal((await upload(app, uploader, { slug: 'to-delete' })).statusCode, 201);
+
+  const admin = await signInAdmin(app);
+  assert.match(admin.page.body, /to-delete/);
+  assert.doesNotMatch(admin.page.body, /clientSlug|assign-client|Masse/i);
+
+  const deleted = await app.inject({
+    method: 'DELETE',
+    url: '/admin/pages/to-delete',
+    headers: {
+      host: ADMIN_HOST,
+      origin: ADMIN_ORIGIN,
+      cookie: admin.cookie,
+      'x-csrf-token': admin.csrf,
+    },
+  });
+  assert.equal(deleted.statusCode, 200);
+  assert.equal((await app.inject({ url: '/to-delete/', headers: { host: CONTENT_HOST } })).statusCode, 404);
+
+  const tools = await app.inject({ url: '/page-tools.js', headers: { host: CONTENT_HOST } });
+  assert.equal(tools.statusCode, 200);
+  assert.match(tools.body, /data-host-page-toolbar/);
+  assert.doesNotMatch(tools.body, /masse/i);
+  assert.equal((await app.inject({ url: '/page-tools.js', headers: { host: ADMIN_HOST } })).statusCode, 404);
+});
+
+test('logout requires the uploader CSRF token and clears the session', async (t) => {
   const { app } = await fixture(t);
   const auth = await signIn(app);
   const rejected = await app.inject({

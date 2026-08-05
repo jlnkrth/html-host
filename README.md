@@ -1,19 +1,22 @@
 # HTML Host
 
-HTML Host is a small, self-hosted publisher for trusted, self-contained HTML
-pages. Sign in with one administrator password, upload a `.html` file, choose a
-slug, and share the resulting URL. Individual pages can optionally require a
-viewer password.
+HTML Host is a self-hosted publisher for sanitized, self-contained HTML page
+packages. Sign in with an administrator password, upload one HTML file or a
+folder of static assets, choose a slug, and share the resulting URL. Individual
+pages can optionally require a viewer password.
 
-Uploaded HTML is stored and served without rewriting it. The administrator UI
-and hosted pages use different origins so page JavaScript does not share the
-administrator origin.
+Uploaded HTML, CSS, and SVG are sanitized before storage. Scripts and other
+active content are removed. The administrator UI and hosted pages use different
+origins so administrator sessions are not shared with the content host.
 
 ## Features
 
-- One immutable, self-contained HTML file per slug
+- Multi-file HTML packages (HTML entry plus local CSS, images, fonts, and media)
+- HTML/CSS/SVG sanitization on upload
+- Upload preview with recent-upload list on the admin origin
 - Optional password protection for each page
-- Exact-byte storage with UTF-8, type, size, and slug validation
+- Injected page toolbar (copy link, download HTML, print)
+- Admin dashboard with delete and activity timeline
 - Salted scrypt password hashes and signed, expiring sessions
 - Origin checks, CSRF protection, login rate limits, and host-only cookies
 - Atomic filesystem storage with no database
@@ -21,9 +24,10 @@ administrator origin.
 
 ## Trust model
 
-HTML Host is for a trusted administrator or small trusted team. Uploaded pages
-can run arbitrary JavaScript, load external resources, submit forms, and
-navigate visitors. Do not give upload access to unknown users.
+HTML Host is for a trusted administrator or small trusted team. Uploads are
+rewritten: scripts, event handlers, remote stylesheets, and other active content
+are stripped. Do not treat sanitization as a substitute for access control —
+only give the upload password to people you trust.
 
 The two configured origins must have different hosts. For the clearest
 separation, use different registrable domains, such as `admin.example.com` and
@@ -93,22 +97,25 @@ Open <http://admin.localhost:3000>. Published pages appear below
 
 | Variable | Required | Default | Purpose |
 |---|---:|---|---|
-| `ADMIN_ORIGIN` | yes | — | Exact origin for login and uploads |
+| `ADMIN_ORIGIN` | yes | — | Exact origin for login, uploads, preview, and admin |
 | `CONTENT_ORIGIN` | yes | — | Distinct origin for hosted pages |
-| `ADMIN_PASSWORD_HASH` | yes | — | Salted scrypt administrator hash |
+| `ADMIN_PASSWORD_HASH` | yes | — | Salted scrypt administrator hash (also used for upload unless overridden) |
+| `UPLOADER_PASSWORD_HASH` | no | same as admin | Optional separate hash for the uploader login |
 | `SESSION_SECRET` | yes | — | Cookie-signing secret, at least 32 characters |
 | `STORAGE_DIR` | no | `/data` | Persistent page storage |
 | `PORT` | no | `3000` | Internal HTTP port |
 | `LOG_LEVEL` | no | `info` | Fastify log level |
 
-Uploads are limited to one UTF-8 `.html` file of at most 10 MiB. Slugs contain
-3–80 lowercase letters, numbers, or hyphens and cannot be replaced.
+Uploads accept up to 100 MiB and 2000 files per package. At least one `.html`
+entry is required. Slugs contain 3–80 lowercase letters, numbers, or hyphens
+and cannot be replaced — delete from admin to free a slug.
 
 ## Storage and backups
 
-Compose stores page files in the `html-host-data` volume. Metadata includes the
-slug, creation time, size, SHA-256 digest, protection state, and salted viewer
-password hash. Plaintext passwords are never stored.
+Compose stores page packages in the `html-host-data` volume. Each slug has a
+`site/` directory, `metadata.json`, and an append-only `audit.jsonl` at the
+storage root. Metadata includes size, SHA-256, file manifest, protection state,
+and salted viewer password hash. Plaintext passwords are never stored.
 
 Back up the volume from the repository root:
 
@@ -145,8 +152,8 @@ npm audit --omit=dev
 docker build -t html-host .
 ```
 
-The test suite covers authentication, origin isolation, CSRF, upload limits,
-byte preservation, atomic storage, password gates, cookies, and route scoping.
+The test suite covers authentication, origin isolation, CSRF, sanitization,
+packages, preview, admin delete, toolbar injection, cookies, and route scoping.
 
 ## License
 
