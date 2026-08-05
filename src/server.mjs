@@ -11,6 +11,7 @@ const app = await buildApp({
   adminOrigin: required('ADMIN_ORIGIN'),
   contentOrigin: required('CONTENT_ORIGIN'),
   adminPasswordHash: required('ADMIN_PASSWORD_HASH'),
+  uploaderPasswordHash: process.env.UPLOADER_PASSWORD_HASH || null,
   sessionSecret: required('SESSION_SECRET'),
   logger: {
     level: process.env.LOG_LEVEL ?? 'info',
