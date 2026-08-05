@@ -260,8 +260,8 @@ button{cursor:pointer;user-select:none}
 `;
 
 const ICON_PLUS = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
-const ICON_LOCK_OPEN = `<svg class="lock-open" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7.5a4 4 0 0 1 7.6-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15" r="1.2" fill="currentColor"/><path d="M12 16.2V18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
-const ICON_LOCK_CLOSED = `<svg class="lock-closed" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15" r="1.2" fill="currentColor"/><path d="M12 16.2V18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+const ICON_LOCK_OPEN = `<svg class="lock-open" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M7 11V7a5 5 0 0 1 9.9-1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.15" fill="currentColor"/></svg>`;
+const ICON_LOCK_CLOSED = `<svg class="lock-closed" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.15" fill="currentColor"/></svg>`;
 const ICON_CHECK = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M8.2 12.3 10.7 14.8 15.8 9.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const ICON_FILE = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3.5h7l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 7 3.5Z" stroke="currentColor" stroke-width="1.6"/><path d="M14 3.5V8h4.5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 const ICON_EXTERNAL_LINK = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 5h6v6M19 5l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 14v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
@@ -361,7 +361,7 @@ form.addEventListener('submit',async(event)=>{
 
 export function adminLoginPage() {
   return documentShell({
-    title: 'Report admin access',
+    title: 'Admin access',
     css: `
 .auth-intro{padding:28px 22px 8px}
 .auth-intro h1{margin:0;font-size:22px;letter-spacing:-.03em;font-weight:650}
@@ -374,7 +374,7 @@ export function adminLoginPage() {
   <main class="panel">
     <div class="auth-intro">
       <h1>Admin</h1>
-      <p>Enter the admin password to manage reports.</p>
+      <p>Enter the admin password to manage pages.</p>
     </div>
     <form id="admin-login-form" class="auth-form">
       <div class="field">
@@ -642,7 +642,7 @@ export function uploadPage({ csrfToken, maxBytes, recentReports = [], contentOri
   const historyLabel =
     historyCount === 1 ? '1 upload' : `${historyCount} uploads`;
   return documentShell({
-    title: 'Upload HTML report',
+    title: 'Upload HTML page',
     head: `<meta name="csrf-token" content="${escapeHtml(csrfToken)}">`,
     css: `
 .upload-shell{
@@ -651,6 +651,7 @@ export function uploadPage({ csrfToken, maxBytes, recentReports = [], contentOri
 }
 .upload-layout{
   display:flex;align-items:center;justify-content:flex-start;
+  gap:clamp(24px,4vw,48px);
   width:100%;min-width:0;
 }
 .upload-column{
@@ -682,9 +683,14 @@ export function uploadPage({ csrfToken, maxBytes, recentReports = [], contentOri
   transition-timing-function:cubic-bezier(.2,0,0,1);
 }
 .protection-toggle .lock-open{opacity:1;transform:scale(1);filter:blur(0)}
-.protection-toggle .lock-closed{opacity:0;transform:translateY(3px) rotate(-18deg) scale(.25);filter:blur(4px)}
-.protection-toggle[aria-pressed="true"] .lock-open{opacity:0;transform:translateY(-3px) rotate(18deg) scale(.25);filter:blur(4px)}
+.protection-toggle .lock-closed{opacity:0;transform:translateY(3px) rotate(-18deg) scale(.25);filter:blur(4px);pointer-events:none}
+.protection-toggle[aria-pressed="true"] .lock-open{opacity:0;transform:translateY(-3px) rotate(18deg) scale(.25);filter:blur(4px);pointer-events:none}
 .protection-toggle[aria-pressed="true"] .lock-closed{opacity:1;transform:scale(1);filter:blur(0)}
+@media (prefers-reduced-motion:reduce){
+  .protection-toggle .lock-open,.protection-toggle .lock-closed{transition:none;filter:none}
+  .protection-toggle .lock-closed,.protection-toggle[aria-pressed="true"] .lock-open{display:none}
+  .protection-toggle[aria-pressed="true"] .lock-closed{display:block}
+}
 .outside-links{display:flex;gap:20px;padding:10px 4px 0;width:100%}
 .outside-links a,.outside-links button{
   display:inline-flex;align-items:center;min-height:40px;padding:0;
@@ -744,6 +750,10 @@ export function uploadPage({ csrfToken, maxBytes, recentReports = [], contentOri
 }
 .preview-head strong{font-size:13px;font-weight:600}
 .preview-head span{color:var(--muted);font-size:12px}
+.preview-url{
+  max-width:min(420px,46vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:var(--muted);font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
 .preview-stage{
   position:relative;flex:1;min-height:0;background:#fff;
   opacity:0;transform:translateY(8px);
@@ -869,7 +879,7 @@ export function uploadPage({ csrfToken, maxBytes, recentReports = [], contentOri
 <div class="shell upload-shell">
   <div class="upload-layout">
   <div class="upload-column">
-  <main class="panel transfer" aria-label="Upload HTML report">
+  <main class="panel transfer" aria-label="Upload HTML page">
     <div id="form-view" class="transfer-main">
       <form id="upload-form">
         <div class="panel-body">
@@ -880,11 +890,11 @@ export function uploadPage({ csrfToken, maxBytes, recentReports = [], contentOri
               <span id="upload-meta"><span class="empty-state" id="upload-status">or </span><button class="folder-link" id="add-folder" type="button">select a folder</button></span>
             </span>
           </label>
-          <input class="sr-only" id="report-files" type="file" multiple aria-label="Choose report files">
-          <input class="sr-only" id="report-folder" type="file" webkitdirectory directory multiple aria-label="Choose report folder">
+          <input class="sr-only" id="report-files" type="file" multiple aria-label="Choose HTML files">
+          <input class="sr-only" id="report-folder" type="file" webkitdirectory directory multiple aria-label="Choose HTML folder">
 
           <div class="field" id="slug-field">
-            <label for="slug">Report link slug</label>
+            <label for="slug">Page link slug</label>
             <div class="slug-control">
               <span class="slug-prefix" aria-hidden="true">${escapeHtml(slugPrefix)}</span>
               <input id="slug" name="slug" type="text" pattern="[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])" minlength="3" maxlength="80" required autocomplete="off">
@@ -906,7 +916,7 @@ export function uploadPage({ csrfToken, maxBytes, recentReports = [], contentOri
 
         <div class="panel-foot">
           <input class="sr-only" id="protected" type="checkbox">
-          <button class="icon-btn protection-toggle" id="protection-toggle" type="button" aria-pressed="false" aria-label="Add password protection" title="Add password protection">${ICON_LOCK_OPEN}${ICON_LOCK_CLOSED}</button>
+          <button class="icon-btn protection-toggle" id="protection-toggle" type="button" aria-pressed="false" aria-label="Add password protection" title="Add password protection">${ICON_LOCK_OPEN}${ICON_LOCK_CLOSED.replace('<svg class="lock-closed"', '<svg class="lock-closed" hidden')}</button>
           <button class="pill" id="submit" type="submit" disabled>Publish</button>
         </div>
       </form>
@@ -914,7 +924,7 @@ export function uploadPage({ csrfToken, maxBytes, recentReports = [], contentOri
 
     <div id="success" hidden>
       <div class="success-head">
-        <h1 id="panel-title">Report published</h1>
+        <h1 id="panel-title">Page published</h1>
         <p id="panel-intro">Your hosted link is ready.</p>
       </div>
       <div class="field">
@@ -940,7 +950,7 @@ export function uploadPage({ csrfToken, maxBytes, recentReports = [], contentOri
       <div class="preview-head">
         <strong>Preview</strong>
         <div class="preview-head-actions">
-          <span id="preview-status">No page selected</span>
+          <span class="preview-url" id="preview-status">No page selected</span>
           <a class="preview-open" id="preview-open" href="#" target="_blank" rel="noopener noreferrer" hidden>
             ${ICON_EXTERNAL_LINK}
             <span>Open</span>
@@ -994,6 +1004,9 @@ const previewStack=document.getElementById('preview-stack');
 const recentPreviewButtons=Array.from(document.querySelectorAll('[data-preview-slug]'));
 const recentScrollWrap=document.querySelector('[data-recent-scroll]');
 const recentList=recentScrollWrap?recentScrollWrap.querySelector('.recent-list'):null;
+function pageUrlForSlug(slug){
+  return contentOrigin+'/'+encodeURIComponent(slug)+'/';
+}
 function setHostedPreviewOpen(slug){
   if(!previewOpen)return;
   if(!slug){
@@ -1002,8 +1015,19 @@ function setHostedPreviewOpen(slug){
     return;
   }
   previewOpen.hidden=false;
-  previewOpen.href=contentOrigin.replace(/\/$/,'')+'/'+encodeURIComponent(slug)+'/';
+  previewOpen.href=pageUrlForSlug(slug);
   previewOpen.setAttribute('aria-label','Open '+slug);
+}
+function setPreviewStatus(slug,fallback){
+  if(!previewStatus)return;
+  if(slug){
+    const url=pageUrlForSlug(slug);
+    previewStatus.textContent=url.startsWith('https://')?url.slice(8):url.startsWith('http://')?url.slice(7):url;
+    previewStatus.title=url;
+    return;
+  }
+  previewStatus.textContent=fallback||'No page selected';
+  previewStatus.removeAttribute('title');
 }
 function setPreviewVisible(visible){
   const open=Boolean(visible);
@@ -1022,7 +1046,7 @@ function closeHostedPreview(){
   for(const candidate of recentPreviewButtons)candidate.setAttribute('aria-pressed','false');
   previewEmpty.hidden=false;
   previewEmpty.textContent=selectedFiles.length?'Add an HTML page to preview this package.':'Choose a package with an HTML page to preview it here.';
-  previewStatus.textContent='No page selected';
+  setPreviewStatus(null);
 }
 function syncRecentOverflow(){
   if(!recentScrollWrap||!recentList)return;
@@ -1122,11 +1146,11 @@ async function renderPreview(){
     previewFrame.removeAttribute('srcdoc');
     previewEmpty.hidden=false;
     previewEmpty.textContent=selectedFiles.length?'Add an HTML page to preview this package.':'Choose a package with an HTML page to preview it here.';
-    previewStatus.textContent='No page selected';
+    setPreviewStatus(null);
     return;
   }
   setPreviewVisible(true);
-  previewStatus.textContent='Rendering…';
+  setPreviewStatus(null,'Rendering…');
   try{
     const assetMap=new Map(selectedFiles.map(entry=>[entry.path.toLowerCase(),entry]));
     const cache=new Map();
@@ -1181,13 +1205,13 @@ async function renderPreview(){
     if(run!==previewRun)return;
     previewFrame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;
     previewEmpty.hidden=true;
-    previewStatus.textContent='Page preview';
+    setPreviewStatus(null,'Page preview');
   }catch{
     if(run!==previewRun)return;
     previewFrame.removeAttribute('srcdoc');
     previewEmpty.hidden=false;
     previewEmpty.textContent='This page could not be previewed.';
-    previewStatus.textContent='Preview unavailable';
+    setPreviewStatus(null,'Preview unavailable');
   }
 }
 function showPackage(){
@@ -1275,7 +1299,7 @@ function bindDrop(el){
 bindDrop(uploadRow);
 for(const button of recentPreviewButtons){
   button.addEventListener('click',()=>{
-    const slug=button.dataset.previewSlug;
+    const previewSlug=button.dataset.previewSlug;
     const alreadyOpen=previewStack&&previewStack.classList.contains('preview-active')&&button.getAttribute('aria-pressed')==='true';
     if(alreadyOpen){
       closeHostedPreview();
@@ -1284,11 +1308,15 @@ for(const button of recentPreviewButtons){
     previewRun+=1;
     clearPreviewUrls();
     previewFrame.removeAttribute('srcdoc');
-    previewFrame.src='/previews/'+encodeURIComponent(slug)+'/';
+    previewFrame.src='/previews/'+encodeURIComponent(previewSlug)+'/';
     setPreviewVisible(true);
     previewEmpty.hidden=true;
-    previewStatus.textContent=slug;
-    setHostedPreviewOpen(slug);
+    setPreviewStatus(previewSlug);
+    setHostedPreviewOpen(previewSlug);
+    slugAutoGenerated=false;
+    slug.value=previewSlug;
+    updateSlugState();
+    syncSubmit();
     for(const candidate of recentPreviewButtons){
       candidate.setAttribute('aria-pressed',candidate===button?'true':'false');
     }
@@ -1323,11 +1351,16 @@ function syncProtectionState(){
   protectionButton.setAttribute('aria-pressed',locked?'true':'false');
   protectionButton.setAttribute('aria-label',locked?'Password protection active':'Add password protection');
   protectionButton.title=locked?'Password protection active':'Add password protection';
+  const openIcon=protectionButton.querySelector('.lock-open');
+  const closedIcon=protectionButton.querySelector('.lock-closed');
+  if(openIcon)openIcon.hidden=locked;
+  if(closedIcon)closedIcon.hidden=!locked;
 }
 password.addEventListener('input',()=>{
   syncProtectionState();
   syncSubmit();
 });
+syncProtectionState();
 protectionButton.addEventListener('click',()=>password.focus());
 form.addEventListener('submit',event=>{
   event.preventDefault();
@@ -1343,7 +1376,7 @@ form.addEventListener('submit',event=>{
   if(password.value)data.append('password',password.value);
   for(const entry of selectedFiles)data.append('file',entry.file,entry.path);
   const xhr=new XMLHttpRequest();
-  xhr.open('POST','/upload');
+  xhr.open('POST','/pages');
   xhr.setRequestHeader('X-CSRF-Token',csrf);
   xhr.upload.onprogress=e=>{if(e.lengthComputable)bar.style.width=Math.max(8,Math.round(e.loaded/e.total*100))+'%'};
   xhr.onload=()=>{
@@ -1356,8 +1389,21 @@ form.addEventListener('submit',event=>{
       resultUrl.value=result.url;
       document.getElementById('open-link').href=result.url;
       document.getElementById('copy-link').dataset.url=result.url;
+      if(result.slug){
+        previewRun+=1;
+        clearPreviewUrls();
+        previewFrame.removeAttribute('srcdoc');
+        previewFrame.src='/previews/'+encodeURIComponent(result.slug)+'/';
+        setPreviewVisible(true);
+        previewEmpty.hidden=true;
+        setPreviewStatus(result.slug);
+        setHostedPreviewOpen(result.slug);
+        for(const candidate of recentPreviewButtons){
+          candidate.setAttribute('aria-pressed',candidate.dataset.previewSlug===result.slug?'true':'false');
+        }
+      }
     }else{
-      error.textContent=result.message||'The report could not be published.';
+      error.textContent=result.message||'The page could not be published.';
       submit.textContent='Publish';
       progress.hidden=true;
       syncSubmit();
@@ -1510,7 +1556,7 @@ export function componentLibraryPage({ slugPrefix = 'pages.example.net/' } = {})
   <main class="components-wrap">
     <header class="components-head">
       <h1>Component library</h1>
-      <p>Copy a component command and use it when requesting an uploader or report interface.</p>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Copy a component command for reuse in page interfaces.</p>
     </header>
     <div class="component-grid">
       <section class="component-card" id="colors">
@@ -1550,10 +1596,10 @@ export function componentLibraryPage({ slugPrefix = 'pages.example.net/' } = {})
           </button>
         </div>
         <div class="demo-field">
-          <label for="component-slug">Report link slug</label>
+          <label for="component-slug">Page link slug</label>
           <div class="slug-control">
             <span class="slug-prefix" aria-hidden="true">${escapeHtml(slugPrefix)}</span>
-            <input id="component-slug" type="text" value="quarterly-report" readonly>
+            <input id="component-slug" type="text" value="lorem-ipsum-page" readonly>
           </div>
         </div>
         <div class="demo-field">
@@ -1588,29 +1634,29 @@ export function componentLibraryPage({ slugPrefix = 'pages.example.net/' } = {})
           </button>
         </div>
         <div class="toolbar-demo-wrap">
-          <p class="toolbar-demo-note">Same control injected on hosted reports. Click the chevron to open — closes when you move away.</p>
-          <div class="toolbar-demo" data-toolbar-demo aria-label="Report toolbar example">
+          <p class="toolbar-demo-note">Lorem ipsum dolor sit amet — click the chevron to open; closes when you move away.</p>
+          <div class="toolbar-demo" data-toolbar-demo aria-label="Page toolbar example">
             <div class="toolbar-demo-split">
               <button class="toolbar-demo-btn toolbar-demo-main" type="button" data-toolbar-demo-copy>
                 <svg fill="none" height="12" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16" width="12" aria-hidden="true"><rect height="9" rx="1.5" width="9" x="5" y="5"></rect><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"></path></svg>
                 <span data-toolbar-demo-label>Copy link</span>
               </button>
-              <button class="toolbar-demo-btn toolbar-demo-toggle" type="button" data-toolbar-demo-toggle aria-expanded="false" aria-haspopup="menu" aria-label="More report actions">
+              <button class="toolbar-demo-btn toolbar-demo-toggle" type="button" data-toolbar-demo-toggle aria-expanded="false" aria-haspopup="menu" aria-label="More page actions">
                 <svg aria-hidden="true" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="14"><path d="m6 9 6 6 6-6"></path></svg>
               </button>
             </div>
-            <div class="toolbar-demo-menu" data-toolbar-demo-menu role="menu" aria-label="Report actions" hidden>
+            <div class="toolbar-demo-menu" data-toolbar-demo-menu role="menu" aria-label="Page actions" hidden>
               <button class="toolbar-demo-item" type="button" role="menuitem" data-toolbar-demo-copy>
                 <svg fill="none" height="20" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" width="20" aria-hidden="true"><rect height="13" rx="2" width="13" x="8" y="8"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
-                <span><span class="toolbar-demo-title">Copy link</span><span class="toolbar-demo-description">Copy the hosted report URL</span></span>
+                <span><span class="toolbar-demo-title">Copy link</span><span class="toolbar-demo-description">Lorem ipsum dolor sit amet</span></span>
               </button>
               <button class="toolbar-demo-item" type="button" role="menuitem">
                 <svg fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24" width="20" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg>
-                <span><span class="toolbar-demo-title">Download HTML</span><span class="toolbar-demo-description">Save the self-contained interactive report</span></span>
+                <span><span class="toolbar-demo-title">Download HTML</span><span class="toolbar-demo-description">Consectetur adipiscing elit</span></span>
               </button>
               <button class="toolbar-demo-item" type="button" role="menuitem">
                 <svg fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24" width="20" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 14h12v7H6z"></path></svg>
-                <span><span class="toolbar-demo-title">Print or save PDF</span><span class="toolbar-demo-description">Open the browser print dialog</span></span>
+                <span><span class="toolbar-demo-title">Print or save PDF</span><span class="toolbar-demo-description">Sed do eiusmod tempor</span></span>
               </button>
             </div>
           </div>
@@ -1626,18 +1672,18 @@ export function componentLibraryPage({ slugPrefix = 'pages.example.net/' } = {})
         </div>
         <div class="report-header-demo">
           <div class="report-breadcrumbs">
-            <a href="#">Blog</a><span>/</span><a href="#">Tools &amp; tips</a>
+            <a href="#">Lorem</a><span>/</span><a href="#">Ipsum</a>
           </div>
-          <h3>10 best Box alternatives for teams and businesses</h3>
+          <h3>Lorem ipsum dolor sit amet, consectetur adipiscing elit</h3>
           <div class="report-meta">
             <a class="report-author" href="#">
-              <span class="report-avatar" aria-hidden="true">VC</span>
-              <span>Vivienne Chen</span>
+              <span class="report-avatar" aria-hidden="true">LI</span>
+              <span>Lorem Ipsum</span>
             </a>
             <span class="report-separator" aria-hidden="true"></span>
-            <time datetime="2026-07-20">Jul 20, 2026</time>
+            <time datetime="2026-01-01">Jan 1, 2026</time>
             <span class="report-separator" aria-hidden="true"></span>
-            <span>8 min read</span>
+            <span>5 min read</span>
             <button class="report-copy" type="button" data-copy-page>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <rect x="8" y="8" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.7"/>
@@ -1658,10 +1704,10 @@ export function componentLibraryPage({ slugPrefix = 'pages.example.net/' } = {})
         </div>
         <div class="report-toc-label">Jump to section</div>
         <ol class="report-toc">
-          <li><a class="active" href="#">At a glance</a></li>
-          <li><a href="#">Why switch?</a></li>
-          <li><a href="#">Top alternatives</a></li>
-          <li><a href="#">Frequently asked questions</a></li>
+          <li><a class="active" href="#">Lorem ipsum</a></li>
+          <li><a href="#">Dolor sit amet</a></li>
+          <li><a href="#">Consectetur elit</a></li>
+          <li><a href="#">Sed do eiusmod</a></li>
         </ol>
       </section>
       <section class="component-card" id="sidebar-callout">
@@ -1675,9 +1721,9 @@ export function componentLibraryPage({ slugPrefix = 'pages.example.net/' } = {})
         <div class="report-callout">
           <div class="report-callout-visual" aria-hidden="true"></div>
           <div class="report-callout-body">
-            <h3>Want more than file storage?</h3>
-            <p>Use a focused card for the report’s main next step.</p>
-            <button class="sample-button" type="button">Try for free</button>
+            <h3>Lorem ipsum dolor sit</h3>
+            <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco.</p>
+            <button class="sample-button" type="button">Lorem action</button>
           </div>
         </div>
       </section>
@@ -1690,11 +1736,11 @@ export function componentLibraryPage({ slugPrefix = 'pages.example.net/' } = {})
           </button>
         </div>
         <table class="report-table">
-          <thead><tr><th>Tool</th><th>Best for</th><th>Starting price</th></tr></thead>
+          <thead><tr><th>Item</th><th>Description</th><th>Value</th></tr></thead>
           <tbody>
-            <tr><td>Google Drive</td><td>Workspace teams</td><td>Free</td></tr>
-            <tr><td>OneDrive</td><td>Microsoft 365 teams</td><td>$19.99/year</td></tr>
-            <tr><td>Dropbox</td><td>Cross-platform sync</td><td>$9.99/month</td></tr>
+            <tr><td>Lorem</td><td>Dolor sit amet</td><td>Alpha</td></tr>
+            <tr><td>Ipsum</td><td>Consectetur adipiscing</td><td>Beta</td></tr>
+            <tr><td>Dolor</td><td>Sed do eiusmod</td><td>Gamma</td></tr>
           </tbody>
         </table>
       </section>
@@ -1788,7 +1834,7 @@ export function pagePasswordPage({ slug }) {
   <main class="panel">
     <div class="auth-intro">
       <h1>Password</h1>
-      <p>Enter the shared password to view this report.</p>
+      <p>Enter the shared password to view this page.</p>
     </div>
     <form id="unlock-form" class="auth-form">
       <div class="field">

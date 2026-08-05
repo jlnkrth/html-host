@@ -326,7 +326,7 @@ export async function buildApp(options) {
     adminPasswordHash,
     uploaderPasswordHash = null,
     sessionSecret,
-    secureCookies = true,
+    secureCookies = null,
     logger = true,
   } = options;
   if (!storageDir) throw new Error('storageDir is required.');
@@ -349,6 +349,8 @@ export async function buildApp(options) {
   const adminOriginValue = adminUrl.origin;
   const contentOriginValue = contentUrl.origin;
   const slugPrefix = slugPrefixFromOrigin(contentOriginValue);
+  const adminSecure = secureCookies ?? adminUrl.protocol === 'https:';
+  const contentSecure = secureCookies ?? contentUrl.protocol === 'https:';
 
   const store = new PageStore(storageDir);
   await store.initialize();
@@ -500,7 +502,7 @@ export async function buildApp(options) {
     reply.header('Set-Cookie', serializeCookie(UPLOADER_COOKIE, token, {
       path: '/',
       maxAge: UPLOADER_TTL_MS / 1000,
-      secure: secureCookies,
+      secure: adminSecure,
     }));
     return { ok: true };
   });
@@ -515,7 +517,7 @@ export async function buildApp(options) {
     reply.header('Set-Cookie', serializeCookie(UPLOADER_COOKIE, '', {
       path: '/',
       maxAge: 0,
-      secure: secureCookies,
+      secure: adminSecure,
     }));
     return { ok: true };
   });
@@ -567,7 +569,7 @@ export async function buildApp(options) {
     reply.header('Set-Cookie', serializeCookie(ADMIN_COOKIE, token, {
       path: '/admin',
       maxAge: ADMIN_TTL_MS / 1000,
-      secure: secureCookies,
+      secure: adminSecure,
     }));
     return { ok: true };
   });
@@ -582,7 +584,7 @@ export async function buildApp(options) {
     reply.header('Set-Cookie', serializeCookie(ADMIN_COOKIE, '', {
       path: '/admin',
       maxAge: 0,
-      secure: secureCookies,
+      secure: adminSecure,
     }));
     return { ok: true };
   });
@@ -728,7 +730,7 @@ export async function buildApp(options) {
     reply.header('Set-Cookie', serializeCookie(VIEWER_COOKIE, token, {
       path: `/${slug}/`,
       maxAge: VIEWER_TTL_MS / 1000,
-      secure: secureCookies,
+      secure: contentSecure,
     }));
     return { ok: true };
   });
