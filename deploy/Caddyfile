@@ -1,9 +1,4 @@
-{$ADMIN_HOST} {
-	encode zstd gzip
-	reverse_proxy app:3000
-}
-
-{$CONTENT_HOST} {
+{$SITE_HOST} {
 	encode zstd gzip
 	reverse_proxy app:3000
 }

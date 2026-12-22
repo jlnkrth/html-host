@@ -5,8 +5,7 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     environment:
-      ADMIN_HOST: ${ADMIN_HOST:?set ADMIN_HOST}
-      CONTENT_HOST: ${CONTENT_HOST:?set CONTENT_HOST}
+      SITE_HOST: ${SITE_HOST:?set SITE_HOST}
     ports:
       - "80:80"
       - "443:443"
@@ -37,13 +36,21 @@ services:
       NODE_ENV: production
       PORT: "3000"
       STORAGE_DIR: /data
-      ADMIN_ORIGIN: https://${ADMIN_HOST:?set ADMIN_HOST}
-      CONTENT_ORIGIN: https://${CONTENT_HOST:?set CONTENT_HOST}
+      PUBLIC_ORIGIN: https://${SITE_HOST:?set SITE_HOST}
+      UPLOAD_PASSWORD_HASH: ${UPLOAD_PASSWORD_HASH:?set UPLOAD_PASSWORD_HASH}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?set ADMIN_PASSWORD_HASH}
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
+      BRAND_NAME: ${BRAND_NAME:-}
+      CLIENTS_FILE: /config/clients.json
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+      TEAM_SSO_SESSION_SECRET: ${TEAM_SSO_SESSION_SECRET:-}
+      TEAM_SSO_ALLOWED_DOMAINS: ${TEAM_SSO_ALLOWED_DOMAINS:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - html_data:/data
+      # The client list; an empty list unless CLIENTS_FILE names your own file.
+      - ${CLIENTS_FILE:-./clients.empty.json}:/config/clients.json:ro
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777
     expose:

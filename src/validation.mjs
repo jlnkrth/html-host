@@ -3,7 +3,7 @@ const MAX_PATH_BYTES = 512;
 const MAX_PATH_DEPTH = 20;
 const RESERVED_PATHS = new Set(['metadata.json']);
 
-export function applicationError(code, message, statusCode = 400) {
+export function appError(code, message, statusCode = 400) {
   const error = new Error(message);
   error.code = code;
   error.statusCode = statusCode;
@@ -12,7 +12,7 @@ export function applicationError(code, message, statusCode = 400) {
 
 export function normalizeSlug(value) {
   if (typeof value !== 'string' || !SLUG_RE.test(value)) {
-    throw applicationError(
+    throw appError(
       'INVALID_SLUG',
       'Slug must be 3–80 characters of lowercase letters, numbers, and hyphens.',
     );
@@ -20,9 +20,23 @@ export function normalizeSlug(value) {
   return value;
 }
 
+// Client slugs come from the configured client list, where 2-character names
+// (e.g. "ro") exist, so they allow one character fewer than report slugs.
+const CLIENT_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])$/;
+
+export function normalizeClientSlug(value) {
+  if (typeof value !== 'string' || !CLIENT_SLUG_RE.test(value)) {
+    throw appError(
+      'INVALID_SLUG',
+      'Client slug must be 2–80 characters of lowercase letters, numbers, and hyphens.',
+    );
+  }
+  return value;
+}
+
 export function normalizePackagePath(value) {
   if (typeof value !== 'string' || !value || value.includes('\0')) {
-    throw applicationError('INVALID_FILE_PATH', 'Every file needs a valid relative path.');
+    throw appError('INVALID_FILE_PATH', 'Every file needs a valid relative path.');
   }
   if (
     value.startsWith('/')
@@ -31,14 +45,14 @@ export function normalizePackagePath(value) {
     || /^[a-zA-Z]:/.test(value)
     || Buffer.byteLength(value) > MAX_PATH_BYTES
   ) {
-    throw applicationError('INVALID_FILE_PATH', `Unsafe file path: ${value}.`);
+    throw appError('INVALID_FILE_PATH', `Unsafe file path: ${value}.`);
   }
 
   let decoded;
   try {
     decoded = decodeURIComponent(value);
   } catch {
-    throw applicationError('INVALID_FILE_PATH', `Invalid encoded file path: ${value}.`);
+    throw appError('INVALID_FILE_PATH', `Invalid encoded file path: ${value}.`);
   }
   const pathOnly = decoded.split(/[?#]/, 1)[0];
   const segments = pathOnly.split('/');
@@ -46,12 +60,12 @@ export function normalizePackagePath(value) {
     segments.length > MAX_PATH_DEPTH
     || segments.some((segment) => !segment || segment === '.' || segment === '..')
   ) {
-    throw applicationError('INVALID_FILE_PATH', `Unsafe file path: ${value}.`);
+    throw appError('INVALID_FILE_PATH', `Unsafe file path: ${value}.`);
   }
 
   const normalized = segments.join('/');
   if (RESERVED_PATHS.has(normalized.toLowerCase())) {
-    throw applicationError('RESERVED_FILE_PATH', `${normalized} is reserved.`);
+    throw appError('RESERVED_FILE_PATH', `${normalized} is reserved.`);
   }
   return normalized;
 }
@@ -94,25 +108,3 @@ export function resolvePackageReference(documentPath, reference) {
   }
   return `${rawPath}${suffix}`;
 }
-
-
-export function normalizeOrigin(value, name) {
-  let url;
-  try {
-    url = new URL(value);
-  } catch {
-    throw new Error(`${name} must be an absolute HTTP or HTTPS origin.`);
-  }
-  if (!['http:', 'https:'].includes(url.protocol)
-    || url.username
-    || url.password
-    || url.pathname !== '/'
-    || url.search
-    || url.hash) {
-    throw new Error(`${name} must contain only an HTTP or HTTPS origin.`);
-  }
-  return url;
-}
-
-/** @deprecated alias */
-export const appError = applicationError;

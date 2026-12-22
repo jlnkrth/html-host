@@ -1,0 +1,71 @@
+/* Client report base (light only): tokens, layout, sections and shared parts.
+   Add the report's own CSS after this file.
+   The host swaps the empty nav#toc for the client sidebar and ends each section with
+   previous / next buttons, so nothing here draws navigation. */
+:root{
+  color-scheme: light;
+  --bg:#ffffff; --sunk:#f4f5f8; --line:#e3e6eb; --hair:#eef0f3;
+  --ink:#131722; --ink-2:#434a59; --ink-3:#667085;
+  --sel:#ebf2fe; --sel-line:#c9d9f8; --link:#1d5fd6; --before:#c4c9d2;
+  --clicks:#3a86f0; --visits:#1f9d55; --impr:#8530c4; --ctr:#00937a; --pos:#e06a0c; --demos:#c23b6e;
+  --good:#12793a; --bad:#c03328; --tip:#c27400;
+  --warn-bg:#fcf1c4; --warn-ink:#6f5200; --warn-line:#ead27a;
+  --gh-bg:#f6f8fa; --gh-line:#d1d9e0; --gh-ink:#1f2328;
+  --serp-title:#1a0dab; --serp-ink:#202124; --serp-mute:#4d5156; --serp-chip:#f1f3f4;
+  --shadow:0 1px 2px rgba(19,23,34,.06),0 10px 28px rgba(19,23,34,.12);
+  --f-ui:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --f-serp:Arial,"Helvetica Neue",Helvetica,sans-serif;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 14px/1.5 var(--f-ui);-webkit-font-smoothing:antialiased}
+a{color:var(--link)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:6px}
+td,th{font-variant-numeric:tabular-nums}
+svg{flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* layout: the sidebar's column, then the report. While nav#toc is still the empty slot (a page
+   opened outside the host) it takes no room and the report is one centred column. */
+.layout{display:grid;grid-template-columns:210px minmax(0,1100px);gap:44px;justify-content:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.layout:has(> nav.toc:empty){grid-template-columns:minmax(0,1100px)}
+nav.toc:empty{display:none}
+.wrap{max-width:1180px;margin:0 auto;padding-block:12px 56px;min-width:0}
+.layout > .wrap{margin:0;max-width:1100px}
+.wrap [id]{scroll-margin-top:16px}
+@media (max-width:1180px){.layout{grid-template-columns:190px minmax(0,1fr);gap:28px}}
+@media (max-width:860px){.layout{display:block}}
+
+/* sections: one h2 per section, in .bar, with an optional .sub line and controls on the right */
+.sec{padding-block:34px 4px;scroll-margin-top:8px}
+.bar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:14px}
+.bar > div:first-child{min-width:0;flex:1 1 320px}
+.bar h2{font-size:19px;font-weight:600;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{margin:3px 0 0;color:var(--ink-3);font-size:13px;max-width:80ch}
+.ctrls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* tables: wrap a wide table in .tw so it scrolls on its own */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.dt{width:100%;border-collapse:collapse}
+.dt th{font-size:12px;font-weight:500;color:var(--ink-3);text-align:left;padding:6px 10px 8px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.dt td{padding:10px;border-bottom:1px solid var(--hair);vertical-align:middle}
+.dt .r{text-align:right}
+
+/* pills (state) and chips (links, tags) */
+.pill{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font:600 11px var(--f-ui);white-space:nowrap;letter-spacing:.01em}
+.pill.warn{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line)}
+.pill.ok{background:#e9f6ee;color:var(--good);border:1px solid #c3e6cf}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:6px;font:500 12px var(--f-ui);text-decoration:none;white-space:nowrap;border:1px solid var(--line);color:var(--ink-2);background:var(--bg)}
+a.chip:hover{border-color:var(--ink-3);color:var(--ink)}
+.chip.gh{background:var(--gh-bg);border-color:var(--gh-line);color:var(--gh-ink)}
+.chip.text{border-color:transparent;background:var(--sunk)}
+.chip.doc svg{color:var(--link)}
+
+/* notes and footer */
+.foot{font-size:12px;color:var(--ink-3);margin:8px 0 0;max-width:110ch}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--ink-3);font-size:12px;display:grid;gap:6px}
+footer p{margin:0;max-width:120ch}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

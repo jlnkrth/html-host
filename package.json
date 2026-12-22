@@ -1,7 +1,7 @@
 {
   "name": "html-host",
-  "version": "0.2.0",
-  "description": "A self-hosted publisher for sanitized, self-contained HTML page packages.",
+  "version": "0.3.0",
+  "description": "A self-hosted publisher for HTML reports: upload, share, password-protect, and group by client.",
   "type": "module",
   "private": true,
   "engines": {
@@ -11,11 +11,11 @@
     "dev": "node --watch src/server.mjs",
     "start": "node src/server.mjs",
     "test": "node --test --test-concurrency=1",
-    "hash-password": "node src/hash-password.mjs"
+    "hash-password": "node src/hash-password.mjs",
+    "admin": "node src/admin-cli.mjs"
   },
   "dependencies": {
     "@fastify/multipart": "^10.1.0",
-    "fastify": "^5.10.0",
-    "sanitize-html": "^2.17.6"
+    "fastify": "^5.10.0"
   }
 }

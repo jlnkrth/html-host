@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="robots" content="noindex, nofollow"/><title>Example setup guide</title><meta name="description" content="A sample guide: replace every section with your own content."/>
+<style>
+/* Design tokens (light) */
+:root {
+  --bg: #ffffff; --fg: #202020; --fg-secondary: #646464; --fg-tertiary: #8d8d8d;
+  --fill-2: #0000001f; --fill-3: #0000000f; --fill-4: #00000006;
+  --stroke-1: #00000031; --stroke-2: #0000001f; --stroke-3: #0000000f;
+  --accent: #202020; --accent-hover: #383838; --on-accent: #ffffff; --link: #404040;
+  --danger: #b42342; --warning: #815d14; --info: #28679f; --success: #24735b;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+html { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 15px/24px var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--stroke-1); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--fg); }
+code { font-family: var(--mono); font-size: 13px; background: var(--fill-3); padding: 1px 5px; border-radius: 4px; }
+p { margin: 0; }
+h1, h2, h3 { margin: 0; font-weight: 590; letter-spacing: -0.01em; }
+h1 { font-size: 34px; line-height: 40px; letter-spacing: -0.02em; }
+h2 { font-size: 22px; line-height: 28px; }
+h3 { font-size: 15px; line-height: 22px; }
+.secondary { color: var(--fg-secondary); }
+.tertiary { color: var(--fg-tertiary); }
+.small { font-size: 13px; line-height: 20px; }
+.doc { max-width: 820px; margin: 0 auto; padding: 72px 24px 64px; display: flex; flex-direction: column; gap: 56px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+section { scroll-margin-top: 24px; }
+section > .stack > p.secondary { max-width: 640px; }
+
+/* buttons + pills (shell shapes) */
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--stroke-2); background: var(--bg); color: var(--fg); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; transition: background 120ms ease, border-color 120ms ease; }
+.btn:hover { background: var(--fill-4); border-color: var(--stroke-1); text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
+.btn.copied { background: rgba(82,184,150,0.12); border-color: transparent; color: var(--success); }
+.btn svg { flex: none; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--fg-secondary); cursor: pointer; transition: background 120ms ease, color 120ms ease; }
+.icon-btn:hover { background: var(--fill-3); color: var(--fg); }
+.icon-btn.copied { color: var(--success); }
+.pill { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 9999px; background: var(--fill-3); color: var(--fg-secondary); font-size: 11px; line-height: 16px; white-space: nowrap; }
+.pill.warn { color: var(--warning); background: rgba(229,192,123,0.16); }
+.pill.ok { color: var(--success); background: rgba(82,184,150,0.12); }
+
+/* hero */
+.hero { display: flex; flex-direction: column; gap: 16px; }
+.hero .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--fg-secondary); }
+.hero .brand img { width: 20px; height: 20px; border-radius: 5px; border: 1px solid var(--stroke-3); }
+.hero p.lede { font-size: 17px; line-height: 27px; color: var(--fg-secondary); max-width: 640px; }
+.hero .actions { margin-top: 4px; gap: 10px; }
+
+/* customize: collapsible questions (new) */
+.quiz { border: 1px solid var(--stroke-2); border-radius: 8px; background: var(--bg); position: relative; }
+.quiz .bar { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 6px 6px 16px; border-bottom: 1px solid var(--stroke-2); background: var(--fill-4); border-radius: 8px 8px 0 0; font-size: 13px; color: var(--fg-secondary); }
+.quiz .bar .t { display: flex; align-items: center; gap: 8px; color: var(--fg); }
+.quiz .body { position: relative; }
+.quiz .todo { max-height: 168px; overflow: hidden; transition: max-height 200ms ease; }
+.quiz.open .todo { max-height: none; }
+.quiz .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(to bottom, rgba(255,255,255,0), var(--bg)); pointer-events: none; border-radius: 0 0 8px 8px; }
+.quiz.open .fade { display: none; }
+.quiz .more { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); height: 32px; padding: 0 16px; border-radius: 9999px; border: 1px solid var(--stroke-2); background: var(--bg); color: var(--fg); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+.quiz .more:hover { background: var(--fill-4); border-color: var(--stroke-1); }
+.quiz .chev svg { transition: transform 160ms ease; }
+.quiz.open .chev svg { transform: rotate(180deg); }
+.quiz-wrap { padding-bottom: 20px; }
+.todo-item { display: grid; grid-template-columns: 24px 40px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 18px 20px; border-top: 1px solid var(--stroke-2); }
+.todo-item:first-child { border-top: 0; }
+.todo-item .status { width: 20px; height: 20px; border-radius: 9999px; border: 1.5px dashed var(--stroke-1); display: inline-flex; align-items: center; justify-content: center; color: transparent; margin-top: 11px; transition: background 160ms ease, border-color 160ms ease, color 160ms ease; }
+.todo-item.done .status { border: 0; background: var(--success); color: #fff; }
+.todo-item .tile { width: 40px; height: 40px; border-radius: 10px; background: var(--fill-3); display: inline-flex; align-items: center; justify-content: center; color: var(--fg); }
+.todo-item .tile svg { width: 20px; height: 20px; }
+.todo-item.done .tile { color: var(--fg-secondary); }
+.todo-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.todo-body h3 { font-size: 16px; line-height: 24px; transition: color 160ms ease; }
+.todo-item.done .todo-body h3 { color: var(--fg-secondary); }
+.todo-body > p { color: var(--fg-secondary); font-size: 14px; line-height: 22px; }
+.todo-action { margin-top: 4px; }
+.todo-action:empty { display: none; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; align-items: center; }
+.choice { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--stroke-2); background: var(--bg); font-size: 14px; cursor: pointer; user-select: none; transition: background 120ms ease, border-color 120ms ease, color 120ms ease; }
+.choice:hover { border-color: var(--stroke-1); background: var(--fill-4); }
+.choice input { position: absolute; opacity: 0; width: 0; height: 0; }
+.choice:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.choice:has(input:focus-visible) { outline: 2px solid var(--info); outline-offset: 2px; }
+.hint { display: none; margin-top: 6px; padding: 8px 12px; border-left: 2px solid var(--stroke-1); color: var(--fg-secondary); font-size: 13px; line-height: 20px; }
+.hint.on { display: block; }
+@media (max-width: 640px) { .todo-item { grid-template-columns: 24px minmax(0, 1fr); padding: 16px; } .todo-item .tile { display: none; } .todo-action { grid-column: 2; margin-top: 0; } }
+
+/* quick start: tabs + terminal (new) */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--stroke-2); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { appearance: none; border: 0; background: none; padding: 10px 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; font: inherit; font-size: 15px; color: var(--fg-secondary); cursor: pointer; white-space: nowrap; }
+.tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); }
+.tab:hover { color: var(--fg); }
+.panel { display: none; }
+.panel[data-active="true"] { display: block; }
+.terminal { margin-top: 16px; border: 1px solid var(--stroke-2); border-radius: 8px; overflow: hidden; background: var(--bg); }
+.terminal .bar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--stroke-2); background: var(--fill-4); font-size: 13px; color: var(--fg-secondary); }
+.terminal pre { margin: 0; padding: 16px 18px; font-family: var(--mono); font-size: 13.5px; line-height: 24px; white-space: pre-wrap; word-break: break-word; color: var(--fg); }
+.terminal pre .a { color: var(--success); }
+.terminal pre .c { color: var(--fg-tertiary); }
+.terminal .note { padding: 0 18px 14px; font-size: 13px; line-height: 20px; color: var(--fg-secondary); }
+
+/* agent prompt (new) */
+.prompt { border: 1px solid var(--stroke-2); border-radius: 8px; background: var(--bg); position: relative; }
+.prompt .bar { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 6px 6px 16px; border-bottom: 1px solid var(--stroke-2); background: var(--fill-4); border-radius: 8px 8px 0 0; font-size: 13px; color: var(--fg-secondary); }
+.prompt .bar .t { display: flex; align-items: center; gap: 8px; color: var(--fg); }
+.prompt .body { position: relative; }
+.prompt pre { margin: 0; padding: 16px 18px 20px; font-family: var(--mono); font-size: 13px; line-height: 21px; white-space: pre-wrap; word-break: break-word; color: var(--fg); max-height: 96px; overflow: hidden; transition: max-height 200ms ease; }
+.prompt.open pre { max-height: none; }
+.prompt .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: linear-gradient(to bottom, rgba(255,255,255,0), var(--bg)); pointer-events: none; }
+.prompt.open .fade { display: none; }
+.prompt .more { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); height: 32px; padding: 0 16px; border-radius: 9999px; border: 1px solid var(--stroke-2); background: var(--bg); color: var(--fg); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+.prompt .more:hover { background: var(--fill-4); border-color: var(--stroke-1); }
+.prompt .chev svg { transition: transform 160ms ease; }
+.prompt.open .chev svg { transform: rotate(180deg); }
+.prompt-wrap { padding-bottom: 20px; }
+
+/* steps */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding: 16px 0; border-top: 1px solid var(--stroke-3); }
+.steps li:first-child { border-top: 0; padding-top: 0; }
+.steps .n { width: 24px; height: 24px; border-radius: 9999px; background: var(--fill-3); color: var(--fg-secondary); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+.steps h3 { margin-bottom: 4px; }
+.steps p { color: var(--fg-secondary); font-size: 14px; line-height: 22px; max-width: 640px; }
+.say { margin: 8px 0 8px; padding: 8px 12px; border: 1px solid var(--stroke-2); background: var(--fill-4); font-family: var(--mono); font-size: 12.5px; line-height: 20px; color: var(--fg); white-space: pre-wrap; max-width: 640px; }
+.say .l { color: var(--fg-tertiary); margin-right: 10px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* card grid */
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { border: 1px solid var(--stroke-2); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); }
+.card svg { width: 20px; height: 20px; color: var(--fg); }
+.card p { color: var(--fg-secondary); font-size: 14px; line-height: 22px; }
+
+/* changelog (new) */
+.changelog { display: flex; flex-direction: column; }
+.change { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-top: 1px solid var(--stroke-2); }
+.change:first-child { border-top: 0; padding-top: 0; }
+.change .d { color: var(--fg-secondary); font-size: 14px; text-decoration: underline; text-decoration-color: var(--stroke-2); text-underline-offset: 3px; white-space: nowrap; }
+.change .t { font-weight: 590; font-size: 16px; line-height: 24px; }
+.change .s { color: var(--fg-secondary); font-size: 14px; line-height: 22px; margin-top: 2px; }
+.change .s code { font-size: 12px; }
+
+/* download (new) */
+.download { border: 1px solid var(--stroke-2); border-radius: 12px; padding: 20px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.download .t { font-weight: 590; font-size: 16px; }
+.download .s { color: var(--fg-secondary); font-size: 14px; line-height: 22px; }
+.download .files { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.download .files li { font-family: var(--mono); font-size: 11px; line-height: 16px; padding: 3px 8px; border: 1px solid var(--stroke-3); border-radius: 6px; color: var(--fg-secondary); }
+.download .grow { flex: 1; min-width: 240px; }
+
+/* transcript (collapsed) */
+details { border: 1px solid var(--stroke-2); border-radius: 8px; }
+summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style: none; display: flex; align-items: center; gap: 8px; }
+summary::-webkit-details-marker { display: none; }
+summary svg { transition: transform 160ms ease; color: var(--fg-secondary); }
+details[open] summary svg { transform: rotate(90deg); }
+details .inner { border-top: 1px solid var(--stroke-2); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+th { text-align: left; font-weight: 500; color: var(--fg-secondary); font-size: 12px; padding: 8px 12px; border-bottom: 1px solid var(--stroke-2); background: var(--fill-4); white-space: nowrap; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--stroke-3); vertical-align: top; color: var(--fg-secondary); }
+td:first-child { color: var(--fg); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+.links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.links li { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; }
+.links li > span:first-child { color: var(--fg-secondary); }
+.skills { border: 1px solid var(--stroke-2); border-radius: 8px; overflow-x: auto; }
+.skills table { min-width: 560px; }
+.skills td:first-child code { white-space: nowrap; }
+@media (max-width: 640px) { .links li { grid-template-columns: 1fr; gap: 2px; } }
+footer { color: var(--fg-tertiary); font-size: 13px; padding-top: 24px; border-top: 1px solid var(--stroke-3); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .doc { padding: 48px 16px 48px; gap: 44px; }
+  h1 { font-size: 28px; line-height: 34px; }
+  .cards { grid-template-columns: 1fr; }
+  .change { grid-template-columns: 1fr; gap: 4px; }
+  .hero .actions .btn { flex: 1; justify-content: center; }
+}
+@media print { .btn, .icon-btn, .prompt .more { display: none !important; } .prompt pre { max-height: none; } }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect height="9" rx="1.5" width="9" x="5" y="5"></rect><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"></path></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"></path><path d="M5 21h14"></path></symbol>
+  <symbol id="i-term" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4l3.5 4-3.5 4M8 12.5h5.5"></path></symbol>
+  <symbol id="i-doc" viewBox="0 0 16 16" fill="currentColor"><path d="M9.18 0a1 1 0 0 1 .61.3l4.42 4.4a1 1 0 0 1 .29.71v8.09A2.5 2.5 0 0 1 12 16H4a2.5 2.5 0 0 1-2.5-2.5V0h7.69M3 13.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5.62L8.88 1.5H3zm8.63-1.25H4.5V11h7.13zm0-3H4.5V8h7.13zm-5-3H4.5V5h2.13z"></path></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"></path><path d="m9 12 2 2 4-4"></path></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 17 3l4 4L7 21z"></path><path d="m14 6 2 2M11 9l2 2M8 12l2 2"></path></symbol>
+  <symbol id="i-list" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5l1 1 2-2M2.5 8.5l1 1 2-2M2.5 12.5l1 1 2-2M8 4h6M8 8h6M8 12h6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4M15 3v4M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 10h18M9 4v16"></path></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10a6 6 0 0 1 0 12h-3"></path></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"></circle><path d="m11 12 9-9M16 7l3 3M13 10l2 2"></path></symbol>
+</svg>
+
+
+<main class="doc">
+
+<!-- Hero: brand line, h1, lede, one primary button and up to two secondary. -->
+<section class="hero" id="top">
+  <div class="brand"><img alt="" src="data:image/png;base64,__FAVICON_B64__"/>Acme · Setup guide · Updated Jan 12, 2026</div>
+  <h1>Set up the Acme command-line tool</h1>
+  <p class="lede">Install the tool, add your config and run a first read-only check. Two things to do: run the quick start, then paste the agent prompt.</p>
+  <div class="row actions">
+    <a class="btn primary" href="__BUNDLE_HREF__" download="acme-setup.zip" id="download-main"><svg width="16" height="16"><use href="#i-down"/></svg>Download the files</a>
+    <button class="btn" data-copy="prompt"><svg width="16" height="16"><use href="#i-copy"/></svg>Copy agent prompt</button>
+    <a class="btn" href="https://example.com/docs" target="_blank" rel="noopener"><svg width="16" height="16"><use href="#i-doc"/></svg>Open the docs</a>
+  </div>
+</section>
+
+<!-- Setup questions. Each .todo-item has a data-key; its inputs share that name.
+     data-hint="KEY-VALUE" shows a hint while that answer is chosen.
+     Anywhere on the page: data-show-when="KEY-VALUE" / data-hide-when="KEY-VALUE". -->
+<section id="customize" class="stack">
+  <h2>Customize this guide</h2>
+  <p class="secondary">Three quick questions. The steps below adjust to your answers. Not sure about one? Copy its prompt, paste it into your assistant, and it will tell you.</p>
+  <div class="quiz-wrap">
+  <div class="quiz" id="quiz">
+    <div class="bar"><span class="t"><svg width="16" height="16"><use href="#i-list"/></svg>Setup questions</span><span class="pill" id="todo-progress">0 of 3 answered</span><span class="spacer"></span><button class="icon-btn chev" data-toggle-quiz aria-label="Expand questions" title="Expand"><svg width="16" height="16"><use href="#i-chev"/></svg></button></div>
+    <div class="body"><div class="todo" id="todo" data-store-key="example-guide">
+    <div class="todo-item" data-key="os">
+      <span class="status" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-9"/></svg></span>
+      <span class="tile" aria-hidden="true"><svg><use href="#i-chat"/></svg></span>
+      <div class="todo-body">
+        <h3>Which system are you on?</h3>
+        <p>Pick all that apply.</p>
+        <div class="choices"><label class="choice"><input type="checkbox" name="os" value="mac"><span>macOS</span></label><label class="choice"><input type="checkbox" name="os" value="linux"><span>Linux</span></label><label class="choice"><input type="checkbox" name="os" value="windows"><span>Windows</span></label></div>
+        <p class="hint" data-hint="os-windows">On Windows, run the commands in WSL.</p>
+      </div>
+      <div class="todo-action"></div>
+    </div>
+    <div class="todo-item" data-key="tool">
+      <span class="status" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-9"/></svg></span>
+      <span class="tile" aria-hidden="true"><svg><use href="#i-plug"/></svg></span>
+      <div class="todo-body">
+        <h3>Is the tool already installed?</h3>
+        <p>An older version is fine; the quick start updates it.</p>
+        <div class="choices"><label class="choice"><input type="radio" name="tool" value="yes"><span>Yes</span></label><label class="choice"><input type="radio" name="tool" value="no"><span>No</span></label><label class="choice"><input type="radio" name="tool" value="unsure"><span>Not sure</span></label></div>
+        <p class="hint" data-hint="tool-no">Quick start block 1 now shows the install command instead of the update.</p>
+        <p class="hint" data-hint="tool-unsure">Paste the prompt into your assistant; it answers with the version, or says the tool is missing.</p>
+      </div>
+      <div class="todo-action"><button class="btn sm" type="button" data-copy-text="Is the acme command-line tool installed, and which version? Run `acme --version` and tell me. If it is missing, give me the install command, but don't run it yet."><svg width="14" height="14"><use href="#i-copy"/></svg>Copy prompt</button></div>
+    </div>
+    <div class="todo-item" data-key="access">
+      <span class="status" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-9"/></svg></span>
+      <span class="tile" aria-hidden="true"><svg><use href="#i-key"/></svg></span>
+      <div class="todo-body">
+        <h3>Do you have an access key?</h3>
+        <p>A read-only test: it prints your account name and changes nothing.</p>
+        <div class="choices"><label class="choice"><input type="radio" name="access" value="yes"><span>Yes</span></label><label class="choice"><input type="radio" name="access" value="no"><span>No</span></label><label class="choice"><input type="radio" name="access" value="unsure"><span>Not sure</span></label></div>
+        <p class="hint" data-hint="access-no">Ask your admin for a key, then run quick start block 3.</p>
+        <p class="hint" data-hint="access-unsure">Paste the test into your assistant. An account name means yes.</p>
+      </div>
+      <div class="todo-action"><button class="btn sm" type="button" data-copy-text="Run `acme whoami` and tell me exactly what it prints. Do not change anything."><svg width="14" height="14"><use href="#i-copy"/></svg>Copy test</button></div>
+    </div>
+    </div><div class="fade"></div></div>
+    <button class="more" data-toggle-quiz type="button">Show more</button>
+  </div>
+  </div>
+</section>
+
+<!-- Quick start: tabs over one terminal block. Arguments the reader may change go in <span class="a">. -->
+<section id="quickstart" class="stack">
+  <h2>Quick start</h2>
+  <p class="secondary">Download the files first. Then run these three in a terminal, in order. Or skip them: the agent prompt below does the same on its own.</p>
+  <div>
+    <div class="tabs" role="tablist" aria-label="Quick start commands">
+      <button class="tab" role="tab" aria-selected="true" data-tab="tool">Install or update</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="files">Unpack the files</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="config">Add the config</button>
+    </div>
+    <div class="terminal">
+      <div class="bar"><svg width="16" height="16"><use href="#i-term"/></svg>terminal<span class="spacer"></span><button class="icon-btn" data-copy-panel aria-label="Copy commands" title="Copy"><svg width="16" height="16"><use href="#i-copy"/></svg></button></div>
+      <div class="panel" data-panel="tool" data-active="true"><div data-hide-when="tool-no"><pre>acme update
+acme <span class="a">--version</span></pre><p class="note">Brings the tool to the latest release.</p></div><div data-show-when="tool-no" hidden><pre>curl -fsSL <span class="a">https://example.com/install.sh</span> | sh
+acme <span class="a">--version</span></pre><p class="note">Installs the tool. Open a new terminal afterwards.</p></div></div>
+      <div class="panel" data-panel="files"><pre>unzip -oq ~/Downloads/<span class="a">acme-setup.zip</span> -d <span class="a">~/acme-setup</span></pre><p class="note">Unpacks the download into your home folder.</p></div>
+      <div class="panel" data-panel="config"><pre>mkdir -p ~/.config/acme
+cp ~/acme-setup/acme.env <span class="a">~/.config/acme/acme.env</span>
+chmod 600 ~/.config/acme/acme.env
+acme <span class="a">whoami</span></pre><p class="note">The last line is the read-only test: it prints your account name.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Agent prompt: filled from --prompt at build time. The warning pill is for prompts that carry a secret. -->
+<section id="agent" class="stack">
+  <h2>Set up your agent</h2>
+  <p class="secondary">Open your coding assistant in the project folder and paste this as the first message. It installs the tool, writes the config and runs the read-only test.</p>
+  <div class="prompt-wrap">
+  <div class="prompt" id="prompt">
+    <div class="bar"><span class="t"><svg width="16" height="16"><use href="#i-doc"/></svg>Agent Prompt</span><span class="pill warn">Contains an access key</span><span class="spacer"></span><button class="icon-btn" data-copy="prompt" aria-label="Copy prompt" title="Copy prompt"><svg width="16" height="16"><use href="#i-copy"/></svg></button><button class="icon-btn chev" data-toggle-prompt aria-label="Expand prompt" title="Expand"><svg width="16" height="16"><use href="#i-chev"/></svg></button></div>
+    <div class="body"><pre id="prompt-text">__PROMPT__</pre><div class="fade"></div></div>
+    <button class="more" data-toggle-prompt type="button">Show more</button>
+  </div>
+  </div>
+</section>
+
+<section id="skills" class="stack">
+  <h2>Commands</h2>
+  <p class="secondary">The three commands you will use most.</p>
+  <div class="skills"><table>
+    <thead><tr><th>Command</th><th>What it does</th><th>Reach for it when</th></tr></thead>
+    <tbody>
+      <tr><td><code>acme plan</code></td><td>Shows what a change would do, and writes nothing.</td><td>Before every change.</td></tr>
+      <tr><td><code>acme apply</code></td><td>Makes the planned change and saves a backup.</td><td>After you have read the plan.</td></tr>
+      <tr><td><code>acme restore</code></td><td>Puts the last backup back.</td><td>A change needs undoing.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- Steps: the .say box holds what the reader types. -->
+<section id="run" class="stack">
+  <h2>Run a first change</h2>
+  <p class="secondary">The pattern is the same every time: plan, read, apply, check.</p>
+  <ol class="steps">
+    <li><span class="n">1</span><div><h3>Prove access</h3><div class="say"><span class="l">You</span>Check that you can reach my Acme account, without changing anything.</div><p>The assistant runs the read-only test and reports the account name.</p></div></li>
+    <li><span class="n">2</span><div><h3>Ask for a plan</h3><div class="say"><span class="l">You</span>Plan the change for the first two items. Do not apply it yet.</div><p>You get a before and after table with one row per change.</p></div></li>
+    <li><span class="n">3</span><div><h3>Say yes</h3><div class="say"><span class="l">You</span>Yes, apply both.</div><p>The assistant applies the change and prints where the backup is.</p></div></li>
+    <li><span class="n">4</span><div><h3>Check the result</h3><p>Open the changed items and confirm they match the plan. Then go back to step 2 with the next batch.</p></div></li>
+  </ol>
+</section>
+
+<section id="rules" class="stack">
+  <h2>Good to know</h2>
+  <div class="cards">
+    <div class="card"><svg><use href="#i-shield"/></svg><h3>A plan writes nothing</h3><p>Only <code>apply</code> changes anything. Never approve a plan you have not read row by row.</p></div>
+    <div class="card"><svg><use href="#i-clock"/></svg><h3>Changes take a few minutes to show</h3><p>A stale page inside that window is pending, not failed.</p></div>
+    <div class="card"><svg><use href="#i-undo"/></svg><h3>Every change has a rollback</h3><p><code>acme restore</code> puts the last backup back. Plan first.</p></div>
+    <div class="card"><svg><use href="#i-key"/></svg><h3>The key can change your account</h3><p>It lives in the config file and the download, which is why this page has a password.</p></div>
+  </div>
+</section>
+
+<section id="changelog" class="stack">
+  <h2>What's changed</h2>
+  <p class="secondary">Newest first.</p>
+  <div class="changelog">
+    <div class="change"><span class="d">Jan 12, 2026</span><div><div class="t">This guide published</div><div class="s">Setup files, agent prompt and this page.</div></div></div>
+    <div class="change"><span class="d">Jan 9, 2026</span><div><div class="t">First change applied</div><div class="s">Two items changed and checked. Backup saved.</div></div></div>
+  </div>
+</section>
+
+<!-- Download: the bundle is embedded as a data URI at build time. -->
+<section id="download" class="stack">
+  <h2>Download</h2>
+  <div class="download">
+    <div class="grow">
+      <div class="row"><span class="t">acme-setup.zip</span><span class="pill">__BUNDLE_SIZE__</span><span class="pill warn">Includes the config</span></div>
+      <p class="s">The config, the agent prompt and this guide as Markdown. Save it anywhere.</p>
+      <ul class="files"><li>acme.env</li><li>SETUP-PROMPT.md</li><li>GUIDE.md</li><li>README.md</li></ul>
+    </div>
+    <a class="btn primary" href="__BUNDLE_HREF__" download="acme-setup.zip"><svg width="16" height="16"><use href="#i-down"/></svg>Download the files</a>
+  </div>
+</section>
+
+<section id="transcript" class="stack">
+  <h2>How this was made</h2>
+  <p class="secondary">The conversation that produced everything above: each message, what the assistant did, and the tools it used.</p>
+  <details>
+    <summary><svg width="16" height="16"><use href="#i-right"/></svg>Full transcript, 2 turns</summary>
+    <div class="inner"><table>
+      <thead><tr><th>#</th><th>Message</th><th>What the assistant did</th><th>Tools</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>"Can you reach my Acme account?"</td><td>Ran the read-only test and reported the account name.</td><td>Terminal</td></tr>
+        <tr><td>2</td><td>"Plan the change for the first two items."</td><td>Printed a before and after table and asked for a yes.</td><td>Terminal</td></tr>
+      </tbody>
+    </table></div>
+  </details>
+</section>
+
+<section id="links" class="stack">
+  <h2>Links</h2>
+  <ul class="links">
+    <li><span>Documentation</span><a href="https://example.com/docs" target="_blank" rel="noopener">example.com/docs</a></li>
+    <li><span>Support</span><span>Ask your admin</span></li>
+  </ul>
+</section>
+
+<footer><span>Acme · internal guide, not indexed</span><span>Prepared Jan 12, 2026</span></footer>
+</main>
+
+<script type="text/plain" id="page-md">__PAGE_MD__</script>
+<script>
+(function () {
+  function fallbackCopy(text) { var a = document.createElement('textarea'); a.value = text; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove(); }
+  function copyText(text) { if (navigator.clipboard && window.isSecureContext) { return navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); }); } fallbackCopy(text); return Promise.resolve(); }
+  function flash(el, label) {
+    el.classList.add('copied');
+    if (el.classList.contains('btn')) { var old = el.innerHTML; var w = el.getBoundingClientRect().width; el.style.width = w + 'px'; el.textContent = label || 'Copied'; setTimeout(function () { el.innerHTML = old; el.style.width = ''; el.classList.remove('copied'); }, 1400); }
+    else { setTimeout(function () { el.classList.remove('copied'); }, 1400); }
+  }
+  var tabs = document.querySelectorAll('.tab'), panels = document.querySelectorAll('.panel');
+  tabs.forEach(function (t) { t.addEventListener('click', function () {
+    tabs.forEach(function (x) { x.setAttribute('aria-selected', x === t ? 'true' : 'false'); });
+    panels.forEach(function (p) { p.dataset.active = p.dataset.panel === t.dataset.tab ? 'true' : 'false'; });
+  }); });
+  document.addEventListener('click', function (event) {
+    var b = event.target.closest('[data-copy-panel]');
+    if (b) { copyText(document.querySelector('.panel[data-active="true"] pre').innerText).then(function () { flash(b); }); return; }
+    var c = event.target.closest('[data-copy]');
+    if (c) { var kind = c.getAttribute('data-copy'); var text = kind === 'prompt' ? document.getElementById('prompt-text').textContent : document.getElementById('page-md').textContent; copyText(text).then(function () { flash(c, kind === 'prompt' ? 'Prompt copied' : 'Copied'); }); return; }
+    var x = event.target.closest('[data-copy-text]');
+    if (x) { copyText(x.getAttribute('data-copy-text')).then(function () { flash(x, 'Copied'); }); return; }
+    var q = event.target.closest('[data-toggle-quiz]');
+    if (q) { var z = document.getElementById('quiz'); var zo = z.classList.toggle('open'); z.querySelector('.more').textContent = zo ? 'Show less' : 'Show more'; z.querySelector('.chev').setAttribute('aria-label', zo ? 'Collapse questions' : 'Expand questions'); return; }
+    var t = event.target.closest('[data-toggle-prompt]');
+    if (t) { var p = document.getElementById('prompt'); var open = p.classList.toggle('open'); p.querySelector('.more').textContent = open ? 'Show less' : 'Show more'; p.querySelector('.chev').setAttribute('aria-label', open ? 'Collapse prompt' : 'Expand prompt'); }
+  });
+  // Setup questions: the answers are read from the page, so adding a question needs no script change.
+  var todo = document.getElementById('todo');
+  if (todo) {
+    var KEY = 'guide-answers:' + (todo.getAttribute('data-store-key') || location.pathname);
+    var items = todo.querySelectorAll('.todo-item');
+    function state() {
+      var s = {};
+      items.forEach(function (item) { s[item.dataset.key] = []; });
+      todo.querySelectorAll('input:checked').forEach(function (i) { (s[i.name] = s[i.name] || []).push(i.value); });
+      return s;
+    }
+    function chosen(s, token) {   // "key-value": is that answer picked?
+      var at = token.indexOf('-'); if (at < 0) return false;
+      return (s[token.slice(0, at)] || []).indexOf(token.slice(at + 1)) >= 0;
+    }
+    function apply() {
+      var s = state(), answered = 0;
+      items.forEach(function (item) { var done = s[item.dataset.key].length > 0; item.classList.toggle('done', done); if (done) answered++; });
+      var pr = document.getElementById('todo-progress'); if (pr) pr.textContent = answered + ' of ' + items.length + ' answered';
+      todo.querySelectorAll('[data-hint]').forEach(function (h) { h.classList.toggle('on', chosen(s, h.dataset.hint)); });
+      document.querySelectorAll('[data-show-when]').forEach(function (v) { v.hidden = !chosen(s, v.dataset.showWhen); });
+      document.querySelectorAll('[data-hide-when]').forEach(function (v) { v.hidden = chosen(s, v.dataset.hideWhen); });
+      try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+    }
+    todo.addEventListener('change', function () { apply(); var z = document.getElementById('quiz'); if (z && !z.classList.contains('open')) { z.classList.add('open'); z.querySelector('.more').textContent = 'Show less'; } });
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (saved) { todo.querySelectorAll('input').forEach(function (i) { i.checked = (saved[i.name] || []).indexOf(i.value) >= 0; }); }
+    } catch (e) {}
+    apply();
+  }
+})();
+</script>
+</body></html>

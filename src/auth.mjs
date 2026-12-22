@@ -1,5 +1,8 @@
 import {
+  createCipheriv,
+  createDecipheriv,
   createHmac,
+  hkdfSync,
   randomBytes,
   scrypt as scryptCallback,
   timingSafeEqual,
@@ -9,7 +12,7 @@ import { promisify } from 'node:util';
 const scrypt = promisify(scryptCallback);
 const HASH_BYTES = 64;
 
-function buffersEqual(left, right) {
+function equalBuffers(left, right) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
@@ -22,24 +25,73 @@ export async function hashPassword(password) {
   return `scrypt$${salt.toString('base64url')}$${digest.toString('base64url')}`;
 }
 
-export async function verifyPassword(password, encodedHash) {
+export async function verifyPassword(password, encoded) {
   try {
-    const [scheme, saltValue, digestValue, extra] = String(encodedHash).split('$');
-    if (scheme !== 'scrypt' || !saltValue || !digestValue || extra) return false;
+    const [scheme, saltValue, digestValue] = String(encoded).split('$');
+    if (scheme !== 'scrypt' || !saltValue || !digestValue) return false;
     const salt = Buffer.from(saltValue, 'base64url');
     const expected = Buffer.from(digestValue, 'base64url');
     if (expected.length !== HASH_BYTES) return false;
     const actual = await scrypt(String(password), salt, HASH_BYTES);
-    return buffersEqual(actual, expected);
+    return equalBuffers(actual, expected);
   } catch {
     return false;
   }
 }
 
+const SECRET_KEY_SALT = 'html-host-secret';
+const SECRET_KEY_INFO = 'viewer-password-v1';
+
+function secretKey(secret) {
+  return Buffer.from(hkdfSync('sha256', String(secret), SECRET_KEY_SALT, SECRET_KEY_INFO, 32));
+}
+
+/**
+ * Reversible encryption for secrets uploaders need to read back (viewer
+ * passwords). Keyed from the session secret so the ciphertext alone — e.g. a
+ * leaked report_data backup — reveals nothing. Format: aes256gcm$iv$data$tag.
+ */
+export function encryptSecret(plaintext, secret) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', secretKey(secret), iv);
+  const data = Buffer.concat([cipher.update(String(plaintext), 'utf8'), cipher.final()]);
+  return [
+    'aes256gcm',
+    iv.toString('base64url'),
+    data.toString('base64url'),
+    cipher.getAuthTag().toString('base64url'),
+  ].join('$');
+}
+
+/** Returns the plaintext, or null when the value is malformed, tampered, or keyed differently. */
+export function decryptSecret(encoded, secret) {
+  try {
+    const [scheme, ivValue, dataValue, tagValue, extra] = String(encoded).split('$');
+    if (scheme !== 'aes256gcm' || !ivValue || !dataValue || !tagValue || extra !== undefined) {
+      return null;
+    }
+    const decipher = createDecipheriv(
+      'aes-256-gcm',
+      secretKey(secret),
+      Buffer.from(ivValue, 'base64url'),
+    );
+    decipher.setAuthTag(Buffer.from(tagValue, 'base64url'));
+    return Buffer.concat([
+      decipher.update(Buffer.from(dataValue, 'base64url')),
+      decipher.final(),
+    ]).toString('utf8');
+  } catch {
+    return null;
+  }
+}
+
 export function issueToken(payload, secret, options = {}) {
   const now = options.now ?? Date.now();
-  const expiresAt = now + (options.ttlMs ?? 8 * 60 * 60 * 1000);
-  const body = Buffer.from(JSON.stringify({ ...payload, exp: expiresAt })).toString('base64url');
+  const ttlMs = options.ttlMs ?? 400 * 24 * 60 * 60 * 1000;
+  const body = Buffer.from(JSON.stringify({
+    ...payload,
+    exp: now + ttlMs,
+  })).toString('base64url');
   const signature = createHmac('sha256', secret).update(body).digest('base64url');
   return `${body}.${signature}`;
 }
@@ -50,9 +102,11 @@ export function verifyToken(token, secret, options = {}) {
     if (!body || !signature || extra) return null;
     const expected = createHmac('sha256', secret).update(body).digest();
     const actual = Buffer.from(signature, 'base64url');
-    if (!buffersEqual(actual, expected)) return null;
+    if (!equalBuffers(actual, expected)) return null;
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-    if (!Number.isFinite(payload.exp) || payload.exp <= (options.now ?? Date.now())) return null;
+    if (!Number.isFinite(payload.exp) || payload.exp <= (options.now ?? Date.now())) {
+      return null;
+    }
     return payload;
   } catch {
     return null;
@@ -60,31 +114,28 @@ export function verifyToken(token, secret, options = {}) {
 }
 
 export function parseCookies(header = '') {
-  const cookies = {};
-  for (const part of String(header).split(';')) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const separator = trimmed.indexOf('=');
-    if (separator < 0) continue;
-    try {
-      const name = decodeURIComponent(trimmed.slice(0, separator));
-      const value = decodeURIComponent(trimmed.slice(separator + 1));
-      cookies[name] = value;
-    } catch {
-      // Ignore malformed cookie pairs rather than failing the request.
-    }
-  }
-  return cookies;
+  return Object.fromEntries(
+    header
+      .split(';')
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map((part) => {
+        const index = part.indexOf('=');
+        if (index < 0) return [part, ''];
+        return [
+          decodeURIComponent(part.slice(0, index)),
+          decodeURIComponent(part.slice(index + 1)),
+        ];
+      }),
+  );
 }
 
 export function serializeCookie(name, value, options = {}) {
-  const parts = [
-    `${encodeURIComponent(name)}=${encodeURIComponent(value)}`,
-    `Path=${options.path ?? '/'}`,
-    `Max-Age=${Math.max(0, Math.floor(options.maxAge ?? 0))}`,
-    'HttpOnly',
-    'SameSite=Strict',
-  ];
+  const parts = [`${encodeURIComponent(name)}=${encodeURIComponent(value)}`];
+  parts.push(`Path=${options.path ?? '/'}`);
+  parts.push(`Max-Age=${Math.max(0, Math.floor(options.maxAge ?? 0))}`);
+  parts.push('HttpOnly');
+  parts.push(`SameSite=${options.sameSite ?? 'Strict'}`);
   if (options.secure !== false) parts.push('Secure');
   return parts.join('; ');
 }
@@ -97,7 +148,6 @@ export class AttemptLimiter {
   }
 
   take(key, now = Date.now()) {
-    if (this.attempts.size > 10_000) this.prune(now);
     const current = this.attempts.get(key);
     if (!current || current.resetAt <= now) {
       this.attempts.set(key, { count: 1, resetAt: now + this.windowMs });
@@ -110,11 +160,5 @@ export class AttemptLimiter {
 
   clear(key) {
     this.attempts.delete(key);
-  }
-
-  prune(now = Date.now()) {
-    for (const [key, attempt] of this.attempts) {
-      if (attempt.resetAt <= now) this.attempts.delete(key);
-    }
   }
 }
