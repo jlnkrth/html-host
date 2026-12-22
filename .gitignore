@@ -4,3 +4,5 @@ data/
 coverage/
 *.log
 .DS_Store
+__pycache__/
+upload-receipt.json

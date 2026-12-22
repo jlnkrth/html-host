@@ -1,0 +1,6 @@
+{
+  "name": "html-host",
+  "description": "Publish HTML pages, reports and guides to your own HTML Host server.",
+  "version": "0.3.0",
+  "license": "MIT"
+}
